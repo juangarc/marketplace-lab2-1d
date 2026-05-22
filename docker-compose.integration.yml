@@ -1,0 +1,103 @@
+
+
+services:
+  # ─────────────────────────────────────────────────────────────────────
+  # Límite 1 — Catalog.API ↔ PostgreSQL (Marten real)
+  # ─────────────────────────────────────────────────────────────────────
+  catalog-int-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    container_name: catalog-int-tests
+    working_dir: /src
+    volumes:
+      - ./src:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # Testcontainers reutiliza el daemon del host vía el socket montado.
+      - TESTCONTAINERS_RYUK_DISABLED=true
+    command:
+      - "dotnet"
+      - "test"
+      - "Tests/Catalog.API.IntegrationTests/Catalog.API.IntegrationTests.csproj"
+      - "--logger:console;verbosity=normal"
+      - "--nologo"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Límite 2 — Basket.API ↔ (PostgreSQL + Redis)
+  # ─────────────────────────────────────────────────────────────────────
+  basket-int-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    container_name: basket-int-tests
+    working_dir: /src
+    volumes:
+      - ./src:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TESTCONTAINERS_RYUK_DISABLED=true
+    command:
+      - "dotnet"
+      - "test"
+      - "Tests/Basket.API.IntegrationTests/Basket.API.IntegrationTests.csproj"
+      - "--logger:console;verbosity=normal"
+      - "--nologo"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Límite 3 — Discount.Grpc ↔ SQLite (EF Core real)
+  # ─────────────────────────────────────────────────────────────────────
+  #  No necesita socket de Docker: SQLite corre en memoria dentro del
+  #  propio proceso de test, por lo que esta suite es totalmente autónoma.
+  discount-int-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    container_name: discount-int-tests
+    working_dir: /src
+    volumes:
+      - ./src:/src
+    command:
+      - "dotnet"
+      - "test"
+      - "Tests/Discount.Grpc.IntegrationTests/Discount.Grpc.IntegrationTests.csproj"
+      - "--logger:console;verbosity=normal"
+      - "--nologo"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Límite 4 — Basket.API ↔ Discount.Grpc (servicio ↔ servicio, gRPC real)
+  # ─────────────────────────────────────────────────────────────────────
+  #  Necesita el socket de Docker para el PostgreSQL de Testcontainers
+  #  (persistencia del carrito). El servidor gRPC de Discount se levanta
+  #  in-process sobre SQLite, por lo que no requiere un contenedor extra.
+  basket-discount-int-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    container_name: basket-discount-int-tests
+    working_dir: /src
+    volumes:
+      - ./src:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TESTCONTAINERS_RYUK_DISABLED=true
+    command:
+      - "dotnet"
+      - "test"
+      - "Tests/Basket.Discount.IntegrationTests/Basket.Discount.IntegrationTests.csproj"
+      - "--logger:console;verbosity=normal"
+      - "--nologo"
+
+  # ─────────────────────────────────────────────────────────────────────
+  # Límite 5 — Cliente HTTP ↔ Catalog.API (REST) ↔ PostgreSQL
+  # ─────────────────────────────────────────────────────────────────────
+  #  Levanta Catalog.API con WebApplicationFactory y ejercita su API REST
+  #  por HTTP real contra un PostgreSQL de Testcontainers. Reutiliza el
+  #  CatalogApiFixture + TestDataSeeder del equipo.
+  catalog-http-int-tests:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    container_name: catalog-http-int-tests
+    working_dir: /src
+    volumes:
+      - ./src:/src
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - TESTCONTAINERS_RYUK_DISABLED=true
+    command:
+      - "dotnet"
+      - "test"
+      - "Tests/Catalog.Http.IntegrationTests/Catalog.Http.IntegrationTests.csproj"
+      - "--logger:console;verbosity=normal"
+      - "--nologo"
