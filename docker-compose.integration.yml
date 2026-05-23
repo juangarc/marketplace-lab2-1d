@@ -1,4 +1,28 @@
-
+# ═══════════════════════════════════════════════════════════════════════
+#  docker-compose.integration.yml — Automatización de pruebas de integración
+# ═══════════════════════════════════════════════════════════════════════
+#  Ejecuta los tres proyectos de pruebas de integración, uno por límite.
+#  Cada servicio termina con código 0 si su suite pasa.
+#
+#  IMPORTANTE — Testcontainers:
+#  Estas pruebas levantan sus propios contenedores (PostgreSQL, Redis,
+#  SQLite en memoria) mediante la librería Testcontainers. Por eso cada
+#  servicio de test monta el socket de Docker del host
+#  (/var/run/docker.sock), patrón conocido como "Docker outside of Docker".
+#  Los contenedores de infraestructura son efímeros: Testcontainers los crea
+#  al inicio de cada suite y los destruye al final, garantizando aislamiento.
+#
+#  Ejecución:
+#    docker compose -f docker-compose.integration.yml up --build \
+#      --abort-on-container-exit \
+#      catalog-int-tests basket-int-tests discount-int-tests basket-discount-int-tests
+#
+#  Estructura del proyecto asumida (igual que el Lab 1):
+#    ./src/Tests/Catalog.API.IntegrationTests/
+#    ./src/Tests/Basket.API.IntegrationTests/
+#    ./src/Tests/Discount.Grpc.IntegrationTests/
+#    ./src/eshop-microservices.sln
+# ═══════════════════════════════════════════════════════════════════════
 
 services:
   # ─────────────────────────────────────────────────────────────────────
